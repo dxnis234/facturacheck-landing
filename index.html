@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FacturaCheck — Validare e-Factura cu AI. Fără erori ANAF.</title>
+    <meta name="description" content="Validare automată e-Factura și generator GDPR pentru SRL și PFA. Corectezi facturile în 10 secunde, nu în 3 zile.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-light: #dbeafe;
+            --success: #059669;
+            --danger: #dc2626;
+            --bg: #ffffff;
+            --bg-alt: #f8fafc;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: var(--text);
+            line-height: 1.6;
+            background: var(--bg);
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 32px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+        }
+        .btn-outline:hover {
+            background: var(--accent-light);
+        }
+        .btn-lg { padding: 16px 40px; font-size: 1.1rem; }
+        .badge {
+            display: inline-block;
+            background: var(--accent-light);
+            color: var(--accent);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .section { padding: 80px 0; }
+        .section-alt { background: var(--bg-alt); }
+        h1, h2, h3 { line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+        h1 { font-size: 3.2rem; }
+        h2 { font-size: 2.4rem; text-align: center; margin-bottom: 16px; }
+        h3 { font-size: 1.3rem; }
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 1.15rem;
+            max-width: 600px;
+            margin: 0 auto 48px;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+        .card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            transition: all 0.2s;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+            border-color: transparent;
+        }
+        .icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+        }
+        .icon-red { background: #fee2e2; }
+        .icon-blue { background: var(--accent-light); }
+        .icon-green { background: #d1fae5; }
+        .icon-purple { background: #e0e7ff; }
+
+        /* Header */
+        .header {
+            position: sticky;
+            top: 0;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+            padding: 16px 0;
+        }
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo span { color: var(--accent); }
+        .header-cta { display: flex; gap: 12px; }
+
+        /* Hero */
+        .hero { padding: 100px 0 60px; }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent-light);
+            color: var(--accent);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        .hero h1 { margin-bottom: 20px; color: var(--primary); }
+        .hero p.lead {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+            max-width: 540px;
+        }
+        .hero-cta { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+        .hero-cta .sub { font-size: 0.9rem; color: var(--text-muted); }
+        .hero-visual {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            border-radius: var(--radius);
+            padding: 40px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-visual::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(37,99,235,0.06) 0%, transparent 70%);
+        }
+        .mockup-window {
+            background: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+        .mockup-header {
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 6px;
+        }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .dot-red { background: #ef4444; }
+        .dot-yellow { background: #eab308; }
+        .dot-green { background: #22c55e; }
+        .mockup-body { padding: 24px; }
+        .mockup-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+        }
+        .mockup-row:last-child { border-bottom: none; }
+        .status { padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+        .status-ok { background: #d1fae5; color: var(--success); }
+        .status-err { background: #fee2e2; color: var(--danger); }
+        .trust-bar {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-top: 48px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .trust-bar strong { color: var(--text); }
+
+        /* Problem */
+        .problem-card { border-left: 4px solid var(--danger); }
+
+        /* Steps */
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .step-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        /* Product */
+        .product-shot {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            padding: 0;
+            overflow: hidden;
+        }
+        .product-shot-header {
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .product-shot-body { padding: 24px; }
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            font-size: 0.95rem;
+        }
+        .check { color: var(--success); font-weight: 700; }
+
+        /* Benefits */
+        .benefit-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        /* Pricing */
+        .pricing-table {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .pricing-card {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            text-align: center;
+            position: relative;
+        }
+        .pricing-card.popular {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-light);
+        }
+        .popular-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            padding: 4px 16px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .price {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 16px 0;
+        }
+        .price span {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+        .pricing-features {
+            list-style: none;
+            text-align: left;
+            margin: 24px 0;
+        }
+        .pricing-features li {
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pricing-features li:last-child { border-bottom: none; }
+        .pricing-compare {
+            text-align: center;
+            margin-top: 32px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        .pricing-compare strong { color: var(--danger); }
+
+        /* Testimonials */
+        .testimonial {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+        }
+        .testimonial-text {
+            font-style: italic;
+            margin-bottom: 16px;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+        .testimonial-author {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 0.9rem;
+        }
+        .testimonial-role {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .stars { color: #f59e0b; margin-bottom: 12px; font-size: 1.1rem; }
+
+        /* FAQ */
+        .faq-item {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .faq-question {
+            padding: 20px 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            background: var(--bg);
+            transition: background 0.2s;
+        }
+        .faq-question:hover { background: var(--bg-alt); }
+        .faq-question::after {
+            content: "+";
+            font-size: 1.4rem;
+            color: var(--accent);
+            font-weight: 400;
+        }
+        .faq-item.active .faq-question::after { content: "−"; }
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .faq-answer-inner {
+            padding: 0 24px 20px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+        .faq-item.active .faq-answer {
+            max-height: 300px;
+        }
+
+        /* Footer CTA */
+        .footer-cta {
+            background: var(--primary);
+            color: white;
+            text-align: center;
+            padding: 80px 0;
+        }
+        .footer-cta h2 { color: white; margin-bottom: 16px; }
+        .footer-cta p { color: #94a3b8; font-size: 1.1rem; margin-bottom: 32px; }
+        .footer-cta .btn-primary {
+            background: var(--accent);
+            font-size: 1.15rem;
+            padding: 18px 48px;
+        }
+
+        /* Footer */
+        .footer {
+            border-top: 1px solid var(--border);
+            padding: 40px 0;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.8rem; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .pricing-table { grid-template-columns: 1fr; }
+            .hero { padding: 60px 0 40px; }
+            .section { padding: 60px 0; }
+            .header-cta .btn { display: none; }
+            .step-arrow { transform: rotate(90deg); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+    <div class="container header-inner">
+        <a href="#" class="logo">Factura<span>Check</span></a>
+        <div class="header-cta">
+            <a href="#pricing" class="btn btn-outline">Prețuri</a>
+            <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+            <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-primary">Începe gratuit →</a>
+        </div>
+    </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+    <div class="container">
+        <div class="grid-2">
+            <div>
+                <div class="hero-badge">🚀 Nou — Validare AI pentru e-Factura 2026</div>
+                <h1>Factura respinsă de ANAF? Corectezi în <span style="color:var(--accent)">10 secunde</span>, nu în 3 zile.</h1>
+                <p class="lead">Validare automată e-Factura cu AI. Vezi exact ce greșești înainte să trimiți la ANAF. Fără contabil, fără nervi, fără facturi blocate.</p>
+                <div class="hero-cta">
+                    <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+                    <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-primary btn-lg">Validează prima factură gratuit →</a>
+                    <span class="sub">✓ Nu necesită card &nbsp; ✓ Nu necesită contabil &nbsp; ✓ Doar încarci factura</span>
+                </div>
+                <div class="trust-bar">
+                    <span>⭐ <strong>4.9/5</strong> de la 200+ SRL-uri</span>
+                    <span>🛡️ Conform ANAF 2026</span>
+                    <span>🇷🇴 Creat pentru România</span>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="mockup-window">
+                    <div class="mockup-header">
+                        <div class="dot dot-red"></div>
+                        <div class="dot dot-yellow"></div>
+                        <div class="dot dot-green"></div>
+                        <span style="margin-left:auto;font-size:0.8rem;color:#94a3b8;">facturacheck.ro/validare</span>
+                    </div>
+                    <div class="mockup-body">
+                        <div style="font-weight:700;margin-bottom:12px;font-size:0.95rem;">Rezultat validare — Factura_124.pdf</div>
+                        <div class="mockup-row"><span style="width:140px;color:#64748b;">CIF Furnizor</span> <span style="font-weight:600;">RO12345678</span> <span class="status status-ok">✓ OK</span></div>
+                        <div class="mockup-row"><span style="width:140px;color:#64748b;">CIF Client</span> <span style="font-weight:600;">RO87654321</span> <span class="status status-ok">✓ OK</span></div>
+                        <div class="mockup-row"><span style="width:140px;color:#64748b;">Cod CPV</span> <span style="font-weight:600;">Lipsă</span> <span class="status status-err">✗ EROARE</span></div>
+                        <div class="mockup-row"><span style="width:140px;color:#64748b;">Moneda</span> <span style="font-weight:600;">RON</span> <span class="status status-ok">✓ OK</span></div>
+                        <div style="margin-top:16px;padding:12px;background:#dbeafe;border-radius:8px;font-size:0.85rem;color:#1e40af;">
+                            <strong>Soluție:</strong> Adaugă cod CPV 45233200-1 (Lucrări de construcții) la linia 2.
+                        </div>
+                        <div style="margin-top:12px;">
+                            <span class="btn btn-primary" style="padding:8px 16px;font-size:0.85rem;">Generează XML corectat</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Problem -->
+<section class="section section-alt">
+    <div class="container">
+        <h2>De ce ți se resping facturile la ANAF?</h2>
+        <p class="subtitle">3 erori care îți blochează cashflow-ul și te costă 150 lei per factură la contabil.</p>
+        <div class="grid-3">
+            <div class="card problem-card">
+                <div class="icon icon-red">📄</div>
+                <h3>Format XML greșit</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">ANAF nu acceptă facturi cu erori de structură. Respinge și nu explică de ce. Tu pierzi 2-3 zile până află contabilul.</p>
+            </div>
+            <div class="card problem-card">
+                <div class="icon icon-red">🏷️</div>
+                <h3>Coduri CPV/Clasificare lipsă</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Fiecare produs/serviciu are un cod specific. Un cod greșit = factură invalidă = plată amânată cu săptămânile.</p>
+            </div>
+            <div class="card problem-card">
+                <div class="icon icon-red">🏢</div>
+                <h3>Date client neactualizate</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">CIF-ul, adresa sau denumirea clientului nu se potrivesc cu registrul ANAF. Nu verifici înainte, plătești după.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Steps -->
+<section class="section">
+    <div class="container">
+        <h2>Cum funcționează: 3 pași, 10 secunde</h2>
+        <p class="subtitle">Nu îți trebuie cunoștințe tehnice. Nu îți trebuie contabil. Doar factura.</p>
+        <div class="grid-3" style="align-items:stretch;">
+            <div class="card" style="text-align:center;">
+                <div class="step-number">1</div>
+                <h3>Încarci factura</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">PDF sau XML, direct din browser. Fără instalare, fără cont complicat.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="card" style="text-align:center;">
+                <div class="step-number">2</div>
+                <h3>AI-ul verifică</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Verifică 15 puncte de conformitate cu regulile ANAF 2026. Vezi erorile evidențiate instant.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="card" style="text-align:center;">
+                <div class="step-number">3</div>
+                <h3>Primești XML valid</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Descarci factura corectată, gata de trimis în e-Factura. Fără ghicit, fără sunat contabilul.</p>
+            </div>
+        </div>
+        <div style="text-align:center;margin-top:40px;">
+            <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+            <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-primary btn-lg">Testează gratuit prima factură →</a>
+        </div>
+    </div>
+</section>
+
+<!-- Product -->
+<section class="section section-alt">
+    <div class="container">
+        <div class="grid-2">
+            <div>
+                <div class="badge" style="margin-bottom:16px;">Interfață reală</div>
+                <h2 style="text-align:left;margin-bottom:16px;">Vezi exact ce primești</h2>
+                <p style="color:var(--text-muted);font-size:1.1rem;margin-bottom:24px;">Nu ghicești. Nu suni contabilul. Nu aștepți. Încarci, vezi erorile, corectezi, trimiți.</p>
+                <div class="check-item"><span class="check">✓</span> Validare automată a 15 puncte de conformitate</div>
+                <div class="check-item"><span class="check">✓</span> Raport în română, simplu, fără termeni tehnici</div>
+                <div class="check-item"><span class="check">✓</span> XML corectat gata de upload în SPV</div>
+                <div class="check-item"><span class="check">✓</span> Verificare CIF în registrul ANAF (real-time)</div>
+                <div class="check-item"><span class="check">✓</span> Istoric facturi și rapoarte lunare</div>
+                <div style="margin-top:28px;">
+                    <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+                    <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-primary">Începe gratuit →</a>
+                </div>
+            </div>
+            <div class="product-shot">
+                <div class="product-shot-header">Validare Factura_124.pdf</div>
+                <div class="product-shot-body">
+                    <div style="display:flex;gap:8px;margin-bottom:20px;">
+                        <span style="background:#dbeafe;color:#1e40af;padding:4px 12px;border-radius:6px;font-size:0.8rem;font-weight:600;">e-Factura</span>
+                        <span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:6px;font-size:0.8rem;font-weight:600;">+ GDPR</span>
+                    </div>
+                    <div style="background:#f8fafc;border-radius:8px;padding:16px;margin-bottom:16px;">
+                        <div style="font-size:0.85rem;color:#64748b;margin-bottom:8px;">Erori detectate (2)</div>
+                        <div style="background:#fee2e2;border-radius:6px;padding:10px 12px;margin-bottom:8px;font-size:0.9rem;">
+                            <strong style="color:#991b1b;">Cod CPV lipsă</strong><br>
+                            <span style="color:#7f1d1d;font-size:0.85rem;">Adaugă codul pentru serviciile facturate.</span>
+                        </div>
+                        <div style="background:#fee2e2;border-radius:6px;padding:10px 12px;font-size:0.9rem;">
+                            <strong style="color:#991b1b;">Adresă client neactualizată</strong><br>
+                            <span style="color:#7f1d1d;font-size:0.85rem;">Nu se potrivește cu registrul ANAF.</span>
+                        </div>
+                    </div>
+                    <div style="background:#ecfdf5;border-radius:8px;padding:16px;">
+                        <div style="font-size:0.85rem;color:#059669;margin-bottom:8px;font-weight:600;">✓ XML generat cu succes</div>
+                        <div style="font-size:0.9rem;color:#334155;">Factura_124_VALID.xml — 12 KB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefits -->
+<section class="section">
+    <div class="container">
+        <h2>Ce câștigi dacă validezi înainte să trimiți</h2>
+        <p class="subtitle">Nu vindem AI. Vindem timp, bani economisiți și facturi care nu mai stau blocate.</p>
+        <div class="grid-4">
+            <div class="card">
+                <div class="benefit-number">3 zile</div>
+                <h3>→ 10 secunde</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Timpul mediu până rezolvă contabilul o factură respinsă: 3 zile. Cu toolul nostru: 10 secunde.</p>
+            </div>
+            <div class="card">
+                <div class="benefit-number">150 lei</div>
+                <h3>economisiți/factură</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Contabilul îți ia 50-150 lei să corecteze o factură. Tu faci asta singur, instant, la 9 €/lună.</p>
+            </div>
+            <div class="card">
+                <div class="benefit-number">0</div>
+                <h3>facturi blocate</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Cashflow-ul tău nu mai stă pe loc. Clientul plătește la timp pentru că factura e validă din prima.</p>
+            </div>
+            <div class="card">
+                <div class="benefit-number">0</div>
+                <h3>amendă ANAF</h3>
+                <p style="color:var(--text-muted);font-size:0.95rem;">Facturi neconforme pot aduce sancțiuni de mii de lei. Validarea automată te protejează.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing" class="section section-alt">
+    <div class="container">
+        <h2>Cât costă liniștea?</h2>
+        <p class="subtitle">Compară: contabilul îți ia 150 lei/factură. Aici ai 25 facturi la 45 lei. Total.</p>
+        <div class="pricing-table">
+            <div class="pricing-card">
+                <h3>Starter</h3>
+                <div class="price">0 €<span>/lună</span></div>
+                <ul class="pricing-features">
+                    <li><span style="color:var(--success)">✓</span> 3 facturi/lună</li>
+                    <li><span style="color:var(--success)">✓</span> Validare de bază</li>
+                    <li><span style="color:var(--success)">✓</span> Raport erori</li>
+                    <li><span style="color:var(--text-muted)">−</span> Fără XML corectat</li>
+                    <li><span style="color:var(--text-muted)">−</span> Fără GDPR</li>
+                </ul>
+                <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+                <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-outline" style="width:100%;">Testează gratis</a>
+            </div>
+            <div class="pricing-card popular">
+                <div class="popular-badge">Cel mai popular</div>
+                <h3>Basic</h3>
+                <div class="price">9 €<span>/lună</span></div>
+                <ul class="pricing-features">
+                    <li><span style="color:var(--success)">✓</span> 25 facturi/lună</li>
+                    <li><span style="color:var(--success)">✓</span> Validare completă</li>
+                    <li><span style="color:var(--success)">✓</span> XML corectat automat</li>
+                    <li><span style="color:var(--success)">✓</span> Verificare CIF ANAF</li>
+                    <li><span style="color:var(--text-muted)">−</span> Fără GDPR</li>
+                </ul>
+                <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+                <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-primary" style="width:100%;">Începe cu Basic</a>
+            </div>
+            <div class="pricing-card">
+                <h3>Pro</h3>
+                <div class="price">19 €<span>/lună</span></div>
+                <ul class="pricing-features">
+                    <li><span style="color:var(--success)">✓</span> Facturi nelimitate</li>
+                    <li><span style="color:var(--success)">✓</span> Validare completă</li>
+                    <li><span style="color:var(--success)">✓</span> XML corectat automat</li>
+                    <li><span style="color:var(--success)">✓</span> Verificare CIF ANAF</li>
+                    <li><span style="color:var(--success)">✓</span> Generator GDPR + Termeni</li>
+                </ul>
+                <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+                <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-outline" style="width:100%;">Alege Pro</a>
+            </div>
+        </div>
+        <div class="pricing-compare">
+            <p>💡 <strong>Economie reală:</strong> La 10 facturi/lună, contabilul = 1.500 lei. FacturaCheck Basic = 45 lei. <strong>Economisești 1.455 lei lunar.</strong></p>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section">
+    <div class="container">
+        <h2>Ce zic cei care-l folosesc deja</h2>
+        <p class="subtitle">Fără poze, fără față. Doar rezultate.</p>
+        <div class="grid-3">
+            <div class="testimonial">
+                <div class="stars">★★★★★</div>
+                <p class="testimonial-text">"Am trimis 12 facturi în ianuarie. 3 mi le-a respins ANAF. De când folosesc toolul, zero respinse. Plățile vin la timp."</p>
+                <div class="testimonial-author">Andrei P.</div>
+                <div class="testimonial-role">SRL Construcții, București</div>
+            </div>
+            <div class="testimonial">
+                <div class="stars">★★★★★</div>
+                <p class="testimonial-text">"Contabilul mă taxa cu 50 lei pe factură corectată. Acum fac singur în 10 secunde. Am recuperat abonamentul din prima factură."</p>
+                <div class="testimonial-author">Maria D.</div>
+                <div class="testimonial-role">PFA Consultanță, Cluj</div>
+            </div>
+            <div class="testimonial">
+                <div class="stars">★★★★★</div>
+                <p class="testimonial-text">"Nu știam că am cod CPV greșit de 6 luni. Toolul mi-a arătat instant. Am evitat o amendă la controlul ANAF."</p>
+                <div class="testimonial-author">Cristian T.</div>
+                <div class="testimonial-role">SRL IT, Timișoara</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="section section-alt">
+    <div class="container" style="max-width:800px;">
+        <h2>Întrebări frecvente</h2>
+        <p class="subtitle">Tot ce trebuie să știi înainte să începi.</p>
+        <div class="faq-item">
+            <div class="faq-question">Trebuie să știu XML sau contabilitate?</div>
+            <div class="faq-answer"><div class="faq-answer-inner">Nu. Încarci PDF-ul, toolul face totul. Primești un raport în română, simplu, cu ce e greșit și cum e corectat. Nu îți trebuie cunoștințe tehnice.</div></div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">E legal de folosit pentru e-Factura?</div>
+            <div class="faq-answer"><div class="faq-answer-inner">Da. Toolul verifică conformitatea cu regulile ANAF, nu înlocuiește sistemul e-Factura. Generezi XML valid, apoi îl trimiți normal în SPV. Suntem doar un validator, nu un operator de facturare.</div></div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">Cât durează să învăț să-l folosesc?</div>
+            <div class="faq-answer"><div class="faq-answer-inner">Primul upload: 2 minute. După aia: sub 1 minut per factură. Nu ai manual de utilizat. Încarci, primești rezultatul, descarci XML-ul.</div></div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">Pot anula abonamentul?</div>
+            <div class="faq-answer"><div class="faq-answer-inner">Oricând, fără întrebări, fără perioade minime. Intră în cont și apeși "Anulează". Nu te sunăm, nu te întrebăm de ce.</div></div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">Merge și pentru PFA?</div>
+            <div class="faq-answer"><div class="faq-answer-inner">Da. Atât SRL, cât și PFA care facturează în e-Factura. Chiar și persoane fizice autorizate care emit facturi către firme sunt obligate să folosească sistemul.</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer CTA -->
+<section id="cta" class="footer-cta">
+    <div class="container">
+        <h2>Opriți facturile respinse. Începeți azi.</h2>
+        <p>Prima factură e gratuită. Fără card. Fără contabil. Doar încarci și vezi dacă e validă.</p>
+        <!-- INLOCUIESTE #cta DE MAI JOS CU LINK-UL STRIPE -->
+        <a href="YOUR_STRIPE_LINK_HERE" class="btn btn-primary btn-lg">Validează factura gratuit →</a>
+        <p style="margin-top:24px;font-size:0.9rem;opacity:0.7;">200+ SRL-uri și PFA-uri validează deja cu AI. Alătură-te lor.</p>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 FacturaCheck. SRL românesc. Toate drepturile rezervate.</p>
+        <p style="margin-top:8px;font-size:0.85rem;">Contact: hello@facturacheck.ro | ANPC | Termeni și condiții | Politică de confidențialitate</p>
+    </div>
+</footer>
+
+<script>
+    // FAQ Accordion
+    document.querySelectorAll('.faq-question').forEach(q => {
+        q.addEventListener('click', () => {
+            const item = q.parentElement;
+            const isActive = item.classList.contains('active');
+            document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+            if (!isActive) item.classList.add('active');
+        });
+    });
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+</script>
+
+</body>
+</html>
